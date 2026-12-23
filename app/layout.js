@@ -5,7 +5,12 @@ export const metadata = {
   metadataBase: new URL('https://pinklinegym.com'),
   title: 'Pinkline Gimnasio',
   description: 'Entrenamiento personalizado exclusivo para mujeres.',
-  icons: { icon: '/imagenes pinkline/Pinkline-iso-rosado.svg' },
+  // Nombre bajo el ícono en el iPhone.
+  appleWebApp: { title: 'Pinkline' },
+  icons: {
+    icon: '/imagenes pinkline/Pinkline-iso-rosado.svg',
+    apple: '/apple-touch-icon.png',
+  },
   openGraph: {
     title: 'Pinkline Gimnasio',
     description: 'Entrenamiento personalizado exclusivo para mujeres.',
