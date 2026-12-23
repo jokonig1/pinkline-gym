@@ -2,10 +2,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { DIAS_POR_PLAN } from '@/lib/constants'
+import AvisosCelular from '@/app/dashboard/_components/movil/AvisosCelular'
 import EnviarAcceso from '@/app/dashboard/_components/movil/EnviarAcceso'
 import { usePanel } from '@/app/dashboard/_components/movil/PanelMovil'
 import { Avatar, Boton, Cabecera, Cargando, Etiqueta, Hoja, Segmentos, Selector, Vacio } from '@/app/dashboard/_components/movil/ui'
-import { api, fechaCorta, iso, primerNombre } from '@/app/dashboard/_components/movil/util'
+import { api, enlaceWhatsapp, fechaCorta, iso, primerNombre } from '@/app/dashboard/_components/movil/util'
 
 function cuando(s) {
   const d = new Date(s), dia = iso(d), ayer = new Date()
@@ -20,7 +21,7 @@ export default function Solicitudes() {
   const [datos,    setDatos]    = useState(null)
   const [coaches,  setCoaches]  = useState([])
   const [abierta,  setAbierta]  = useState(null)
-  const [aceptada, setAceptada] = useState(null) // { alumna, token }
+  const [aceptada, setAceptada] = useState(null) // { alumna, token } o { alumna, correo } si ya puede entrar
   const [error,    setError]    = useState('')
 
   const cargar = useCallback(async () => {
@@ -42,6 +43,7 @@ export default function Solicitudes() {
     <>
       <Cabecera titulo={<b>Solicitudes</b>} sub="Personas que piden entrar a la app" volver={() => router.back()} />
       <div className="cuerpo p">
+        <AvisosCelular como="caja" />
         {error && <p className="err" role="alert" style={{ marginTop: 16 }}>{error}</p>}
         {!datos ? !error && <Cargando /> : <>
           {datos.pendientes.map(s => (
@@ -84,9 +86,21 @@ export default function Solicitudes() {
       {aceptada && (
         <Hoja titulo="Alumna aceptada" onCerrar={() => setAceptada(null)}
           pie={<Boton tipo="sec_" ancho onClick={() => router.push(`/dashboard/admin/alumnos/${aceptada.alumna.id}`)}>Ver su ficha y poner su horario</Boton>}>
-          <EnviarAcceso {...aceptada} />
+          {aceptada.token ? <EnviarAcceso {...aceptada} /> : <YaPuedeEntrar {...aceptada} />}
         </Hoja>
       )}
+    </>
+  )
+}
+
+/** Ella ya creó su contraseña al pedir acceso: solo falta que sepa que la aceptaron. */
+function YaPuedeEntrar({ alumna, correo }) {
+  const nombre = primerNombre(alumna.nombre)
+  const texto  = `Hola, ${nombre}. Ya aceptamos tu acceso a la app de Pinkline. Entra con tu correo y la contraseña que creaste: ${window.location.origin}/login`
+  return (
+    <>
+      <p style={{ marginBottom: 14 }}>{nombre} ya puede entrar con su correo y la contraseña que creó. {correo ? 'Le avisamos por correo.' : 'Avísale por WhatsApp.'}</p>
+      {alumna.telefono && <a className={`btn w ${correo ? 'sec_' : 'pri'}`} href={enlaceWhatsapp(alumna.telefono, texto)} target="_blank" rel="noreferrer">{correo ? 'Avisarle también por WhatsApp' : 'Avisarle por WhatsApp'}</a>}
     </>
   )
 }
@@ -120,7 +134,7 @@ function Revisar({ solicitud: s, coaches, onCerrar, onAceptada, onRechazada }) {
       <Segmentos titulo="Veces por semana" valor={plan} onCambio={setPlan} opciones={Object.keys(DIAS_POR_PLAN).map(p => [p, p[0]])} />
       <Selector titulo="Coach" value={coach} onChange={e => setCoach(e.target.value)}
         opciones={[['', 'Sin asignar'], ...coaches.filter(c => c.activo !== false).map(c => [c.id, c.nombre])]} />
-      <p className="g">Ella completa su edad, altura, peso, salud y objetivo al entrar.</p>
+      <p className="g">Acepta solo si la conoces. Ella completa su edad, altura, peso, salud y objetivo al entrar.</p>
     </Hoja>
   )
 }

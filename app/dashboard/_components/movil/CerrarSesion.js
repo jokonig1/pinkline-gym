@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { borrarBorrador } from './borradorRutina'
+import { olvidarCelular } from './push'
 import { Boton, BotonIcono, Fila, Hoja } from './ui'
 
 /** Cerrar sesión, con confirmación. `como`: 'icono' (encabezado), 'fila' (listas) o 'texto'. */
@@ -13,6 +14,7 @@ export default function CerrarSesion({ como = 'icono', className }) {
 
   async function salir() {
     setOcupado(true); setError('')
+    await olvidarCelular()
     const { error: e } = await createClient().auth.signOut({ scope: 'local' })
     if (e) { setError('No pudimos cerrar la sesión. Intenta de nuevo.'); setOcupado(false); return }
     borrarBorrador()

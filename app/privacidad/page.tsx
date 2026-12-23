@@ -62,7 +62,7 @@ export default function PoliticaPrivacidad() {
 
         {/* 2. Datos que recopilamos */}
         <Section title="2. Datos personales que recopilamos">
-          <p>Para pedir acceso a la aplicación solo solicitamos nombre, correo y WhatsApp. Una vez que la administración acepta la solicitud, guardamos:</p>
+          <p>Para pedir acceso a la aplicación solo solicitamos nombre, correo, WhatsApp y una contraseña, que se guarda cifrada. Una vez que la administración acepta la solicitud, guardamos:</p>
           <ul className="space-y-1 mt-3">
             {[
               'Fecha de nacimiento, altura y peso',
@@ -127,7 +127,10 @@ export default function PoliticaPrivacidad() {
           <p>
             Para que la aplicación funcione usamos dos proveedores tecnológicos: Supabase, que guarda la base de
             datos y las cuentas, y Vercel, que aloja la página. Sus servidores pueden estar fuera de Chile y
-            tratan los datos solo para prestarnos ese servicio.
+            tratan los datos solo para prestarnos ese servicio. Para avisarle por correo que su acceso fue aceptado
+            podemos usar Resend, un servicio de envío que recibe su nombre y su correo. Cuando alguien pide acceso, la administración
+            puede recibir un aviso en su celular con su primer nombre, que viaja cifrado por el servicio de
+            notificaciones del celular (por ejemplo, el de Apple o Google).
           </p>
         </Section>
 
@@ -204,7 +207,7 @@ export default function PoliticaPrivacidad() {
           <p>
             La comunicación con la página va cifrada (HTTPS). Cada persona entra con su propia contraseña, que
             no podemos ver, y el servidor revisa en cada consulta que solo acceda a lo que le corresponde. Los
-            enlaces para crear una cuenta son personales, sirven una sola vez y vencen a los 7 días. Para frenar
+            enlaces para crear una contraseña nueva son personales, sirven una sola vez y vencen a los 7 días. Para frenar
             abusos contamos los intentos que llegan desde una misma conexión, sin guardar su dirección IP a la vista.
           </p>
         </Section>

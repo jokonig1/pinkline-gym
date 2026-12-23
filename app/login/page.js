@@ -27,7 +27,7 @@ export default function LoginPage() {
         ? 'No pudimos conectar. Intenta de nuevo en unos minutos.'
         : error.status === 429
         ? 'Demasiados intentos. Espera unos minutos y vuelve a probar.'
-        : 'Correo o contraseña incorrectos')
+        : 'Correo o contraseña incorrectos. Si recién pediste acceso, espera a que lo acepten.')
       setLoading(false)
       return
     }

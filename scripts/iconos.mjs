@@ -21,3 +21,10 @@ await icono('public/apple-touch-icon.png', 180, 0.68)
 await icono('public/iconos/icono-192.png', 192, 0.68)
 await icono('public/iconos/icono-512.png', 512, 0.68)
 await icono('public/iconos/icono-adaptable-512.png', 512, 0.58)
+
+// Silueta blanca y transparente: la que Android muestra arriba, junto a la hora, cuando llega un aviso.
+await sharp(logo).resize({ width: 96, height: 96, fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+  .png().toFile('public/iconos/aviso-96.png')
+
+// Logo para los correos: los programas de correo no muestran SVG.
+await sharp('public/imagenes pinkline/Pinkline.svg', { density: 300 }).trim().resize({ width: 320 }).png().toFile('public/iconos/correo-logo.png')

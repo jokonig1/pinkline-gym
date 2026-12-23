@@ -70,9 +70,9 @@ export default function Terminos() {
 
         <Seccion titulo="4. Su cuenta en la aplicación">
           <p>
-            La aplicación es solo para alumnas de {GIMNASIO.nombre}. Usted pide acceso, la administración lo acepta y
-            recibe un enlace personal para crear su contraseña. No comparta ese enlace ni su contraseña, y avísenos si
-            cree que alguien más entró a su cuenta.
+            La aplicación es solo para alumnas de {GIMNASIO.nombre}. Usted pide acceso y crea su
+            contraseña; puede entrar cuando la administración acepta su solicitud. Si olvida la contraseña, le enviamos
+            un enlace personal para crear otra. No comparta su contraseña ni ese enlace, y avísenos si cree que alguien más entró a su cuenta.
           </p>
           <p>
             Le pedimos que sus datos sean verdaderos y que no intente entrar a la información de otras personas ni

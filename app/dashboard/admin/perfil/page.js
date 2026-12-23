@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { COLORES_COACH } from '@/lib/constants'
 import { useTheme } from '@/app/providers'
 import { Avatar, Cabecera, Fila } from '@/app/dashboard/_components/movil/ui'
+import AvisosCelular from '@/app/dashboard/_components/movil/AvisosCelular'
 import CerrarSesion from '@/app/dashboard/_components/movil/CerrarSesion'
 import { ElegirColor } from '@/app/dashboard/_components/movil/HojaCoach'
 import { api } from '@/app/dashboard/_components/movil/util'
@@ -36,6 +37,7 @@ export default function MiPerfil() {
         <section className="sec">
           <Fila icono="moon" titulo="Modo oscuro" role="switch" aria-checked={theme === 'dark'} onClick={toggle}
             fin={<span className="g">{theme === 'dark' ? 'Activado' : 'Desactivado'}</span>} />
+          {!esCoach && <AvisosCelular como="fila" />}
           <Fila icono="web" titulo="Ver la página web" onClick={() => router.push('/?web=1')} />
           <CerrarSesion como="fila" />
         </section>

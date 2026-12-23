@@ -2,6 +2,7 @@ import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { cuentasPorEmail, fichasPorEmail, nuevoToken } from '@/lib/acceso'
+import { avisarAceptada } from '@/lib/correo'
 import { responderSolicitudSchema, parseBody } from '@/lib/schemas'
 
 const COLUMNAS = 'id, nombre, email, telefono, estado, alumno_id, created_at, respondida_at'
@@ -24,8 +25,9 @@ export async function GET() {
 
 /**
  * POST /api/admin/solicitudes — aceptar o rechazar.
- * Al aceptar se crea la ficha y un enlace para que la alumna cree su contraseña.
- * La cuenta se crea recién cuando ella usa ese enlace (ver /api/bienvenida).
+ * Al aceptar se crean la ficha y la cuenta, con la contraseña que la alumna eligió al
+ * pedir acceso, y se le avisa por correo. Si no se puede (la solicitud no trae contraseña,
+ * o el correo ya tenía cuenta), se responde con un enlace para que la cree (ver /api/bienvenida).
  */
 export async function POST(req) {
   const { response } = await requireAuth(['admin'])
@@ -41,13 +43,13 @@ export async function POST(req) {
   const yaRespondida = () => Response.json({ error: 'Esta solicitud ya fue respondida.' }, { status: 409 })
 
   if (!body.aceptar) {
-    const { data, error } = await responder({ estado: 'rechazada' })
+    const { data, error } = await responder({ estado: 'rechazada', clave_hash: null })
     if (error) return Response.json({ error: 'No se pudo rechazar la solicitud.' }, { status: 500 })
     return data ? Response.json(data) : yaRespondida()
   }
 
   const { data: solicitud } = await supabaseAdmin
-    .from('solicitudes_acceso').select(COLUMNAS).eq('id', body.id).maybeSingle()
+    .from('solicitudes_acceso').select(`${COLUMNAS}, clave_hash`).eq('id', body.id).maybeSingle()
   if (!solicitud) return Response.json({ error: 'No encontramos la solicitud.' }, { status: 404 })
   if (solicitud.estado !== 'pendiente') return yaRespondida()
 
@@ -63,8 +65,7 @@ export async function POST(req) {
   }
 
   // Primero se toma la solicitud: si se toca Aceptar dos veces, solo una sigue.
-  const { token, ...enlace } = nuevoToken()
-  const { data: tomada, error: e1 } = await responder({ estado: 'aceptada', ...enlace })
+  const { data: tomada, error: e1 } = await responder({ estado: 'aceptada' })
   if (e1) return Response.json({ error: 'No se pudo aceptar la solicitud.' }, { status: 500 })
   if (!tomada) return yaRespondida()
 
@@ -76,10 +77,24 @@ export async function POST(req) {
     })
     .select('id, nombre, telefono').single()
   if (e2) {
-    await responder({ estado: 'pendiente', respondida_at: null, token_hash: null, token_vence: null }, 'aceptada')
+    await responder({ estado: 'pendiente', respondida_at: null }, 'aceptada')
     return Response.json({ error: 'No se pudo crear la ficha. Intenta de nuevo.' }, { status: 500 })
   }
-  await responder({ alumno_id: alumna.id }, 'aceptada')
+
+  if (solicitud.clave_hash && !cuentas.length) {
+    const { error: e3 } = await supabaseAdmin.auth.admin.createUser({
+      email: solicitud.email, password_hash: solicitud.clave_hash, email_confirm: true,
+      user_metadata: { nombre: solicitud.nombre },
+    })
+    if (!e3) {
+      await responder({ alumno_id: alumna.id, clave_hash: null }, 'aceptada')
+      return Response.json({ alumna, correo: await avisarAceptada(solicitud) })
+    }
+    console.error('No se pudo crear la cuenta al aceptar:', e3.code || e3.message)
+  }
+  const { token, ...enlace } = nuevoToken()
+  const { error: e4 } = await responder({ alumno_id: alumna.id, clave_hash: null, ...enlace }, 'aceptada')
+  if (e4) return Response.json({ error: 'La ficha quedó creada, pero falta su acceso. Mándale un enlace desde su ficha.' }, { status: 500 })
   return Response.json({ alumna, token })
 }
 
