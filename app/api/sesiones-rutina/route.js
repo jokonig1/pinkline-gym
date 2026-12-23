@@ -1,7 +1,8 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { sesionRutinaSchema, parseBody } from '@/lib/schemas'
-import { coachTieneAccesoAlumno } from '@/lib/traspasos'
+import { alumnaDeSesion, esCoachDeAlumna, puedeAccederAlumna, puedeAnotar, sinAcceso } from '@/lib/permisos'
 
 export async function GET(req) {
   const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
@@ -16,12 +17,7 @@ export async function GET(req) {
 
   if (!alumnoId) return Response.json(rutinaNombre ? null : [])
 
-  if (profile?.rol === 'coach') {
-    const { data: alumno } = await supabaseAdmin.from('alumnos').select('id, coach_id').eq('id', alumnoId).single()
-    if (!alumno || !(await coachTieneAccesoAlumno(user.id, alumno))) {
-      return Response.json({ error: 'No tienes acceso a este alumno' }, { status: 403 })
-    }
-  }
+  if (!(await puedeAccederAlumna(user, profile, alumnoId))) return sinAcceso()
 
   let query = supabaseAdmin
     .from('sesiones_rutina')
@@ -43,25 +39,40 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(sesionRutinaSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(sesionRutinaSchema, await leerJson(req))
   if (validationError) return validationError
+
+  // La alumna solo anota su propia rutina, en sus clases y con un coach que la atiende.
+  if (profile.rol === 'alumno') {
+    const propia = await alumnaDeSesion(user)
+    if (!propia || propia.id !== body.alumno_id) return sinAcceso()
+    if (body.coach_id || body.alumno_horario_id) {
+      if (!(await esCoachDeAlumna(propia, body.coach_id, body.alumno_horario_id))) return sinAcceso()
+    }
+  } else if (!body.coach_id) {
+    return Response.json({ error: 'Falta la coach' }, { status: 400 })
+  } else if (!(await puedeAnotar(user, profile, body))) {
+    return sinAcceso()
+  }
 
   // Una sesión por alumno/clase/día — si ya existe, se actualiza en vez de duplicar.
   let existeQuery = supabaseAdmin
     .from('sesiones_rutina')
-    .select('id')
-    .eq('coach_id', body.coach_id)
+    .select('id, coach_id')
     .eq('fecha', body.fecha)
+  // Si la alumna corrige lo que anotó una coach que la reemplazó, es la misma sesión.
+  if (profile.rol !== 'alumno') existeQuery = existeQuery.eq('coach_id', body.coach_id)
   existeQuery = body.alumno_id ? existeQuery.eq('alumno_id', body.alumno_id) : existeQuery.is('alumno_id', null)
   if (body.alumno_horario_id) existeQuery = existeQuery.eq('alumno_horario_id', body.alumno_horario_id)
-  const { data: existente } = await existeQuery.maybeSingle()
+  else if (profile.rol === 'alumno') existeQuery = existeQuery.is('alumno_horario_id', null)
+  const { data: existente } = await existeQuery.limit(1).maybeSingle()
 
   const fila = {
     alumno_id:             body.alumno_id,
-    coach_id:              body.coach_id,
+    coach_id:              existente?.coach_id || body.coach_id,
     alumno_horario_id:     body.alumno_horario_id || null,
     fecha:                 body.fecha,
     rutina_nombre:         body.rutina_nombre,

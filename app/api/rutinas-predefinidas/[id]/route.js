@@ -1,17 +1,23 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
+import { categoriasDeCoach, esSuyo, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { actualizarRutinaSchema, uuid, parseBody } from '@/lib/schemas'
 
 export async function PUT(req, { params }) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
   const { id } = await params
   const idResult = uuid.safeParse(id)
   if (!idResult.success) return Response.json({ error: 'ID inválido' }, { status: 400 })
 
-  const { data: body, error: validationError } = parseBody(actualizarRutinaSchema, await req.json())
+  const { data: actual } = await supabaseAdmin.from('rutinas_predefinidas').select('coach_id').eq('id', idResult.data).maybeSingle()
+  if (!actual || !esSuyo(user, profile, actual.coach_id)) return sinAcceso()
+
+  const { data: body, error: validationError } = parseBody(actualizarRutinaSchema, await leerJson(req))
   if (validationError) return validationError
+  if (!(await categoriasDeCoach(actual.coach_id, body.categoria_ids))) return sinAcceso()
 
   const update = {}
   if (body.nombre     !== undefined) update.nombre     = body.nombre
@@ -49,12 +55,15 @@ export async function PUT(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
   const { id } = await params
   const idResult = uuid.safeParse(id)
   if (!idResult.success) return Response.json({ error: 'ID inválido' }, { status: 400 })
+
+  const { data: actual } = await supabaseAdmin.from('rutinas_predefinidas').select('coach_id').eq('id', idResult.data).maybeSingle()
+  if (!actual || !esSuyo(user, profile, actual.coach_id)) return sinAcceso()
 
   const { error } = await supabaseAdmin
     .from('rutinas_predefinidas')

@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { ejercicioCatalogoSchema, parseBody } from '@/lib/schemas'
@@ -34,7 +35,7 @@ export async function POST(req) {
   const { response } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(ejercicioCatalogoSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(ejercicioCatalogoSchema, await leerJson(req))
   if (validationError) return validationError
 
   const nombre = body.nombre.trim()

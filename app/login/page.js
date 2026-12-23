@@ -22,7 +22,12 @@ export default function LoginPage() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
 
     if (error) {
-      setError('Correo o contraseña incorrectos')
+      // Sin conexión con Supabase no es culpa de la contraseña
+      setError(error.name === 'AuthRetryableFetchError'
+        ? 'No pudimos conectar. Intenta de nuevo en unos minutos.'
+        : error.status === 429
+        ? 'Demasiados intentos. Espera unos minutos y vuelve a probar.'
+        : 'Correo o contraseña incorrectos')
       setLoading(false)
       return
     }
@@ -60,6 +65,8 @@ export default function LoginPage() {
             <input
               type="email"
               value={email}
+              maxLength={200}
+              autoComplete="username"
               onChange={e => setEmail(e.target.value)}
               required
               className="w-full mt-1 bg-surface border border-border-strong text-foreground rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pink-500 transition-colors"
@@ -71,6 +78,8 @@ export default function LoginPage() {
             <input
               type="password"
               value={password}
+              maxLength={100}
+              autoComplete="current-password"
               onChange={e => setPassword(e.target.value)}
               required
               className="w-full mt-1 bg-surface border border-border-strong text-foreground rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-pink-500 transition-colors"
@@ -88,6 +97,14 @@ export default function LoginPage() {
             {loading ? 'Ingresando...' : 'Ingresar'}
           </button>
         </form>
+
+        <div className="mt-8 border-t border-border pt-6 text-center">
+          <p className="text-sm text-zinc-500 mb-3">¿Eres alumna y no tienes cuenta?</p>
+          <Link href="/acceso" className="flex items-center justify-center min-h-12 w-full border border-pink-500 text-pink-600 hover:bg-pink-500/10 font-bold rounded-lg transition-colors text-sm">
+            Pedir acceso
+          </Link>
+          <p className="text-xs text-zinc-500 mt-4">¿Olvidaste tu contraseña? Pídele un enlace nuevo a la administración.</p>
+        </div>
       </div>
     </div>
   )

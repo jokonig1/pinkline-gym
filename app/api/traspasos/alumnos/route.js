@@ -1,4 +1,6 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
+import { alumnasAjenas, esDelEquipo, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { traspasarAlumnosSchema, parseBody } from '@/lib/schemas'
 
@@ -9,13 +11,17 @@ import { traspasarAlumnosSchema, parseBody } from '@/lib/schemas'
  * fila pensadas para "cada coach gestiona lo suyo".
  */
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(traspasarAlumnosSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(traspasarAlumnosSchema, await leerJson(req))
   if (validationError) return validationError
 
   const { alumno_ids, coach_nuevo_id } = body
+  if (profile.rol !== 'admin' && (await alumnasAjenas(user.id, alumno_ids)).length) return sinAcceso()
+  if (!(await esDelEquipo(coach_nuevo_id))) {
+    return Response.json({ error: 'Esa coach ya no está activa. Elige a otra.' }, { status: 400 })
+  }
 
   const { error: errAlumnos } = await supabaseAdmin
     .from('alumnos')

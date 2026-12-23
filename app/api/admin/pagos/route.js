@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
 import { pagoAlumnoSchema, parseBody } from '@/lib/schemas'
@@ -89,7 +90,7 @@ export async function POST(request) {
   const { response } = await requireAuth(['admin'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(pagoAlumnoSchema, await request.json())
+  const { data: body, error: validationError } = parseBody(pagoAlumnoSchema, await leerJson(request))
   if (validationError) return validationError
 
   const { alumno_id, fecha_pago, meses_pagados, monto, notas } = body

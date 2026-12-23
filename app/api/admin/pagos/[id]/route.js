@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { actualizarPagoAlumnoSchema, uuid, parseBody } from '@/lib/schemas'
@@ -21,7 +22,7 @@ export async function PUT(req, { params }) {
   const idResult = uuid.safeParse(id)
   if (!idResult.success) return Response.json({ error: 'ID inválido' }, { status: 400 })
 
-  const { data: body, error: validationError } = parseBody(actualizarPagoAlumnoSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(actualizarPagoAlumnoSchema, await leerJson(req))
   if (validationError) return validationError
 
   const { data: actual } = await supabaseAdmin.from('pagos_alumnos').select('*').eq('id', idResult.data).single()

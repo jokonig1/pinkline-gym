@@ -1,4 +1,6 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
+import { esSuyo, puedeAccederAlumna, puedeAnotar, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { asistenciaSchema, parseBody } from '@/lib/schemas'
 
@@ -6,7 +8,7 @@ import { asistenciaSchema, parseBody } from '@/lib/schemas'
  * GET /api/asistencias?coach_id=X&fecha=YYYY-MM-DD[&alumno_horario_id=Y]
  */
 export async function GET(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
   const { searchParams } = new URL(req.url)
@@ -17,6 +19,7 @@ export async function GET(req) {
 
   // Historial completo de un alumno (usado por su propia vista "Mis clases")
   if (alumnoId && !coachId) {
+    if (!(await puedeAccederAlumna(user, profile, alumnoId))) return sinAcceso()
     const { data } = await supabaseAdmin
       .from('asistencias')
       .select('*')
@@ -25,7 +28,12 @@ export async function GET(req) {
     return Response.json(data || [])
   }
 
+  // Las asistencias por coach y fecha incluyen a todas sus alumnas: solo para el equipo.
+  if (profile.rol === 'alumno') return sinAcceso()
+
   if (!coachId || !fecha) return Response.json(alumnoHorarioId ? null : [])
+
+  if (!esSuyo(user, profile, coachId)) return sinAcceso()
 
   let query = supabaseAdmin
     .from('asistencias')
@@ -47,13 +55,14 @@ export async function GET(req) {
  * POST /api/asistencias
  */
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(asistenciaSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(asistenciaSchema, await leerJson(req))
   if (validationError) return validationError
 
   const { alumno_id, coach_id, alumno_horario_id, fecha, hora, asistio, notas } = body
+  if (!(await puedeAnotar(user, profile, body))) return sinAcceso()
 
   let query = supabaseAdmin
     .from('asistencias')

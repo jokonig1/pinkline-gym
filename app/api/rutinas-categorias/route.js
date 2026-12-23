@@ -1,14 +1,17 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
+import { esSuyo, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { crearCategoriaRutinaSchema, parseBody } from '@/lib/schemas'
 
 export async function GET(req) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
   const { searchParams } = new URL(req.url)
   const coachId = searchParams.get('coach_id')
   if (!coachId) return Response.json([])
+  if (!esSuyo(user, profile, coachId)) return sinAcceso()
 
   const { data } = await supabaseAdmin
     .from('rutinas_categorias')
@@ -21,11 +24,12 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(crearCategoriaRutinaSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(crearCategoriaRutinaSchema, await leerJson(req))
   if (validationError) return validationError
+  if (!esSuyo(user, profile, body.coach_id)) return sinAcceso()
 
   const { data, error } = await supabaseAdmin
     .from('rutinas_categorias')

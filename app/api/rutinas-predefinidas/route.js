@@ -1,14 +1,22 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
+import { alumnaDeSesion, categoriasDeCoach, esCoachDeAlumna, esSuyo, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { crearRutinaSchema, parseBody } from '@/lib/schemas'
 
 export async function GET(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
   const { searchParams } = new URL(req.url)
   const coachId = searchParams.get('coach_id')
   if (!coachId) return Response.json([])
+
+  // La alumna solo ve las rutinas de los coaches que la atienden.
+  if (profile.rol === 'alumno') {
+    const propia = await alumnaDeSesion(user)
+    if (!propia || !(await esCoachDeAlumna(propia, coachId))) return sinAcceso()
+  } else if (!esSuyo(user, profile, coachId)) return sinAcceso()
 
   const { data } = await supabaseAdmin
     .from('rutinas_predefinidas')
@@ -40,11 +48,17 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(crearRutinaSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(crearRutinaSchema, await leerJson(req))
   if (validationError) return validationError
+
+  if (profile.rol === 'alumno') {
+    const propia = await alumnaDeSesion(user)
+    if (!propia || !(await esCoachDeAlumna(propia, body.coach_id))) return sinAcceso()
+  } else if (!esSuyo(user, profile, body.coach_id)) return sinAcceso()
+  if (!(await categoriasDeCoach(body.coach_id, body.categoria_ids))) return sinAcceso()
 
   const { data, error } = await supabaseAdmin
     .from('rutinas_predefinidas')

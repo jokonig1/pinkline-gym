@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { requireAuth } from '@/lib/auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { actualizarAlumnoSchema, parseBody } from '@/lib/schemas'
@@ -11,7 +12,7 @@ export async function POST(req) {
   const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(actualizarAlumnoSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(actualizarAlumnoSchema, await leerJson(req))
   if (validationError) return validationError
 
   const { data: alumno } = await supabaseAdmin.from('alumnos').select('id, coach_id').eq('id', body.id).single()
@@ -23,6 +24,14 @@ export async function POST(req) {
   }
 
   const { id, ...cambios } = body
+
+  // Con el correo entra a su cuenta: dos fichas con el mismo dejarían a ambas sin acceso.
+  if (cambios.email) {
+    const { data: iguales } = await supabaseAdmin.from('alumnos').select('id, email').ilike('email', cambios.email)
+    if ((iguales || []).some(a => a.id !== id && a.email?.toLowerCase() === cambios.email.toLowerCase())) {
+      return Response.json({ error: 'Otra alumna ya usa ese correo.' }, { status: 409 })
+    }
+  }
   const { data, error } = await supabaseAdmin
     .from('alumnos')
     .update(cambios)

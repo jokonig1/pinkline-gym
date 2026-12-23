@@ -1,14 +1,17 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
+import { puedeAccederAlumna, sinAcceso } from '@/lib/permisos'
 import { pesoSchema, uuid, parseBody } from '@/lib/schemas'
 
 export async function GET(req) {
-  const { response } = await requireAuth()
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
   const { searchParams } = new URL(req.url)
   const alumno_id = searchParams.get('alumno_id')
   if (!alumno_id) return Response.json([], { status: 400 })
+  if (!(await puedeAccederAlumna(user, profile, alumno_id))) return sinAcceso()
 
   const { data } = await supabaseAdmin
     .from('peso_alumno')
@@ -20,11 +23,12 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(pesoSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(pesoSchema, await leerJson(req))
   if (validationError) return validationError
+  if (!(await puedeAccederAlumna(user, profile, body.alumno_id))) return sinAcceso()
 
   const { data, error } = await supabaseAdmin
     .from('peso_alumno')
@@ -45,12 +49,20 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  const { response } = await requireAuth(['admin', 'coach', 'alumno'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
 
   const { searchParams } = new URL(req.url)
   const idResult = uuid.safeParse(searchParams.get('id'))
   if (!idResult.success) return Response.json({ error: 'ID inválido' }, { status: 400 })
+
+  const { data: registro } = await supabaseAdmin
+    .from('peso_alumno')
+    .select('alumno_id')
+    .eq('id', idResult.data)
+    .maybeSingle()
+  if (!registro) return Response.json({ error: 'Registro no encontrado' }, { status: 404 })
+  if (!(await puedeAccederAlumna(user, profile, registro.alumno_id))) return sinAcceso()
 
   const { error } = await supabaseAdmin.from('peso_alumno').delete().eq('id', idResult.data)
   if (error) return Response.json({ error: 'Error al eliminar el registro' }, { status: 500 })

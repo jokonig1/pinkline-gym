@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
 import { actualizarCoachSchema, parseBody } from '@/lib/schemas'
@@ -6,7 +7,7 @@ export async function PATCH(request) {
   const { response } = await requireAuth(['admin'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(actualizarCoachSchema, await request.json())
+  const { data: body, error: validationError } = parseBody(actualizarCoachSchema, await leerJson(request))
   if (validationError) return validationError
 
   // Si cambia el correo, actualizar primero el login (auth) — si falla (ej. email

@@ -1,5 +1,7 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
+import { puedeAccederAlumna, sinAcceso } from '@/lib/permisos'
 import { horariosAlumnoSchema, parseBody } from '@/lib/schemas'
 
 /**
@@ -8,11 +10,14 @@ import { horariosAlumnoSchema, parseBody } from '@/lib/schemas'
  * Usa supabaseAdmin para bypasear RLS (las tablas solo tienen permisos de coach/admin).
  */
 export async function GET(req) {
-  const { response } = await requireAuth()
+  const { response, user, profile } = await requireAuth(['admin', 'coach', 'alumno'])
   if (response) return response
   const { searchParams } = new URL(req.url)
   const alumno_id = searchParams.get('alumno_id')
   if (!alumno_id) return Response.json({ horarios: [], excepciones: [] })
+
+  // Admin y coaches ya ven el calendario completo (/api/horarios); la alumna, solo el suyo.
+  if (profile.rol === 'alumno' && !(await puedeAccederAlumna(user, profile, alumno_id))) return sinAcceso()
 
   const { data: horarios } = await supabaseAdmin
     .from('alumno_horarios')
@@ -44,7 +49,7 @@ export async function POST(req) {
   const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(horariosAlumnoSchema, await req.json())
+  const { data: body, error: validationError } = parseBody(horariosAlumnoSchema, await leerJson(req))
   if (validationError) return validationError
 
   const { data: alumno } = await supabaseAdmin.from('alumnos').select('id, coach_id').eq('id', body.alumno_id).single()

@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
 import { crearCoachSchema, parseBody } from '@/lib/schemas'
@@ -6,7 +7,7 @@ export async function POST(request) {
   const { response } = await requireAuth(['admin'])
   if (response) return response
 
-  const { data: body, error: validationError } = parseBody(crearCoachSchema, await request.json())
+  const { data: body, error: validationError } = parseBody(crearCoachSchema, await leerJson(request))
   if (validationError) return validationError
 
   const { nombre, email, password, color } = body

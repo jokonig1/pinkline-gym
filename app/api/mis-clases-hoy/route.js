@@ -1,4 +1,5 @@
 import { requireAuth } from '@/lib/auth'
+import { esSuyo, sinAcceso } from '@/lib/permisos'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado']
@@ -9,11 +10,12 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 's
  * También incluye asistencias ya registradas para hoy.
  */
 export async function GET(req) {
-  const { response } = await requireAuth(['admin', 'coach'])
+  const { response, user, profile } = await requireAuth(['admin', 'coach'])
   if (response) return response
   const { searchParams } = new URL(req.url)
   const coachId = searchParams.get('coach_id')
   if (!coachId) return Response.json({ error: 'coach_id requerido' }, { status: 400 })
+  if (!esSuyo(user, profile, coachId)) return sinAcceso()
 
   // Fecha de HOY en la zona horaria de Chile, no la del servidor (Vercel corre
   // en UTC: de noche en Chile, UTC ya está en el día siguiente, y calcular
@@ -74,13 +76,12 @@ export async function GET(req) {
         .eq('fecha_original', fechaHoy)
     : { data: [] }
 
-  // 3. Clases de OTROS coaches/días movidas a hoy para ESTE coach
+  // 3. Clases de otros días movidas a hoy, para quien las atiende hoy
   const { data: movidasHoy } = await supabaseAdmin
     .from('alumno_horarios_excepciones')
-    .select('*, horario:alumno_horario_id(*, alumno:alumno_id(id, nombre, plan))')
+    .select('*, horario:alumno_horario_id(*, alumno:alumno_id(id, nombre, plan), coach:coach_id(id, nombre))')
     .eq('fecha_nueva', fechaHoy)
     .eq('cancelado', false)
-    .filter('horario.coach_id', 'eq', coachId)
 
   // 4. Asistencias ya registradas para hoy en este coach
   const { data: asistencias } = await supabaseAdmin
@@ -92,7 +93,7 @@ export async function GET(req) {
   return Response.json({
     horarios:    horariosActivos,
     excepciones: excepciones || [],
-    movidasHoy:  (movidasHoy || []).filter(m => m.horario),
+    movidasHoy:  (movidasHoy || []).filter(m => m.horario?.activo && coachEfectivo(m.horario) === coachId),
     asistencias: asistencias || [],
     fechaHoy,
     diaHoy,

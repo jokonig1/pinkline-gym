@@ -1,13 +1,13 @@
 'use client'
 import { createContext, useContext, useEffect, useState } from 'react'
 
-const ThemeCtx = createContext({ theme: 'dark', toggle: () => {} })
+const ThemeCtx = createContext({ theme: 'light', toggle: () => {} })
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState('dark')
+  const [theme, setTheme] = useState('light')
 
   useEffect(() => {
-    const stored = localStorage.getItem('theme') || 'dark'
+    const stored = localStorage.getItem('theme') || 'light'
     setTheme(stored)
     document.documentElement.classList.toggle('dark', stored === 'dark')
   }, [])

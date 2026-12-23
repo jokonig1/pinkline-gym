@@ -1,10 +1,13 @@
 'use client'
 import Link from 'next/link'
 
-const CONTACTO_EMAIL = 'gympinkline@gmail.com'
-const GIMNASIO_NOMBRE = 'Pinkline'
-const GIMNASIO_DIRECCION = 'Doña Isabel 742, Lomas de lo Aguirre.'
-const VIGENCIA_LEY = '1 de diciembre de 2026'
+import { GIMNASIO } from '@/lib/legal'
+
+const CONTACTO_EMAIL = GIMNASIO.correo
+const GIMNASIO_NOMBRE = GIMNASIO.nombre
+const GIMNASIO_DIRECCION = GIMNASIO.direccion
+const VIGENCIA_LEY = '15 de octubre de 2027' // Ley 21.855 la aplazó desde el 1-12-2026
+const ACTUALIZADA = 'diciembre de 2026'
 
 export default function PoliticaPrivacidad() {
   return (
@@ -34,9 +37,10 @@ export default function PoliticaPrivacidad() {
           </h1>
           <p className="text-zinc-500 text-sm">
             <strong className="text-foreground">{GIMNASIO_NOMBRE}</strong> —
-            Última actualización: julio de 2026.
-            Cumple con la <strong className="text-foreground">Ley N° 21.719</strong> sobre
-            Protección de Datos Personales (vigente desde el {VIGENCIA_LEY}).
+            Última actualización: {ACTUALIZADA}.
+            Se rige por la <strong className="text-foreground">Ley N° 19.628</strong> sobre protección de
+            la vida privada y se prepara para la <strong className="text-foreground">Ley N° 21.719</strong> de
+            Protección de Datos Personales, que comienza a regir el {VIGENCIA_LEY}.
           </p>
         </div>
 
@@ -49,6 +53,8 @@ export default function PoliticaPrivacidad() {
           </p>
           <InfoBox>
             <Item label="Nombre">{GIMNASIO_NOMBRE}</Item>
+            {GIMNASIO.razonSocial && <Item label="Razón social">{GIMNASIO.razonSocial}</Item>}
+            {GIMNASIO.rut && <Item label="RUT">{GIMNASIO.rut}</Item>}
             <Item label="Dirección">{GIMNASIO_DIRECCION}</Item>
             <Item label="Contacto"><a href={`mailto:${CONTACTO_EMAIL}`} className="text-pink-500 hover:text-pink-400">{CONTACTO_EMAIL}</a></Item>
           </InfoBox>
@@ -56,22 +62,27 @@ export default function PoliticaPrivacidad() {
 
         {/* 2. Datos que recopilamos */}
         <Section title="2. Datos personales que recopilamos">
-          <p>Recopilamos los siguientes datos cuando se inscribe a través de nuestro formulario:</p>
+          <p>Para pedir acceso a la aplicación solo solicitamos nombre, correo y WhatsApp. Una vez que la administración acepta la solicitud, guardamos:</p>
           <ul className="space-y-1 mt-3">
             {[
-              'Nombre completo y RUT',
-              'Fecha de nacimiento',
-              'Teléfono y correo electrónico',
-              'Información de contacto de emergencia',
-              'Datos de salud relevantes: restricciones médicas, lesiones (categoría de datos sensibles)',
-              'Medidas corporales: peso y altura (con fines de seguimiento deportivo)',
-              'Información sobre su plan de entrenamiento y objetivos',
+              'Fecha de nacimiento, altura y peso',
+              'Datos de salud: enfermedades, lesiones o restricciones que usted nos cuente (datos sensibles)',
+              'Su objetivo en el gimnasio',
+              'RUT, dirección y contacto de emergencia, si los entrega a la administración',
+              'Si es menor de 18 años, el nombre y teléfono de quien la autoriza',
+              'Su plan, horarios, asistencia y pagos registrados',
+              'Las rutinas que realiza, con sus repeticiones y pesos, y la evolución de su peso corporal',
+              'Las comidas que anote, con sus calorías, y la dieta que siga',
             ].map(item => (
               <li key={item} className="flex gap-2 text-zinc-400 text-sm">
                 <span className="text-pink-500 shrink-0">·</span>{item}
               </li>
             ))}
           </ul>
+          <p className="mt-4 text-zinc-500 text-sm">
+            Anotar comidas es voluntario. Las calorías que muestra la aplicación son aproximadas y no reemplazan
+            la indicación de una nutricionista o de un médico.
+          </p>
         </Section>
 
         {/* 3. Finalidad */}
@@ -82,6 +93,8 @@ export default function PoliticaPrivacidad() {
               'Gestionar su inscripción y membresía en el gimnasio',
               'Asignar un coach y horarios de entrenamiento',
               'Registrar asistencia y seguimiento de progreso físico',
+              'Adaptar el entrenamiento a su estado de salud y a su objetivo',
+              'Orientar su alimentación, si usted usa esa parte de la aplicación',
               'Coordinar clases y comunicaciones operativas',
               'Cumplir con obligaciones legales aplicables',
             ].map(item => (
@@ -92,35 +105,62 @@ export default function PoliticaPrivacidad() {
           </ul>
           <p className="mt-4 text-zinc-500 text-sm">
             <strong className="text-foreground">No compartimos</strong> sus datos con terceros con fines comerciales
-            ni publicitarios. Sus datos no son vendidos ni cedidos a empresas externas.
+            ni publicitarios, ni los vendemos.
           </p>
         </Section>
 
-        {/* 4. Base de legitimación */}
-        <Section title="4. Base legal del tratamiento">
+        {/* 4. Quién los ve */}
+        <Section title="4. Quién puede ver sus datos">
+          <ul className="space-y-1 mt-3">
+            {[
+              'Usted ve sus propios datos, nunca los de otra alumna',
+              'La administración del gimnasio ve los datos de todas las alumnas',
+              'Su coach ve su ficha, sus datos de salud, sus rutinas, su dieta y las comidas que anote',
+              'Si otra coach reemplaza a la suya por unos días, puede ver esos datos mientras dura el reemplazo',
+              'Las demás coaches solo ven su nombre y sus horarios en el calendario de clases',
+            ].map(item => (
+              <li key={item} className="flex gap-2 text-zinc-400 text-sm">
+                <span className="text-pink-500 shrink-0">·</span>{item}
+              </li>
+            ))}
+          </ul>
+          <p>
+            Para que la aplicación funcione usamos dos proveedores tecnológicos: Supabase, que guarda la base de
+            datos y las cuentas, y Vercel, que aloja la página. Sus servidores pueden estar fuera de Chile y
+            tratan los datos solo para prestarnos ese servicio.
+          </p>
+        </Section>
+
+        {/* 5. Base legal */}
+        <Section title="5. Base legal del tratamiento">
           <p>
             El tratamiento de sus datos se basa en el <strong className="text-foreground">consentimiento
-            expreso</strong> que usted otorga al momento de completar el formulario de inscripción,
-            y en la <strong className="text-foreground">ejecución de la relación contractual</strong> de
-            membresía. Los datos de salud (categoría sensible) son tratados con su consentimiento explícito
-            para la correcta planificación del entrenamiento.
+            expreso</strong> que usted otorga en la aplicación y en la <strong className="text-foreground">ejecución
+            de la relación contractual</strong> de membresía. Antes de guardar sus datos de salud le pedimos
+            marcar que acepta su uso, y registramos la fecha en que lo hizo. Puede retirar ese consentimiento
+            cuando quiera, escribiéndonos al correo de contacto.
           </p>
-        </Section>
-
-        {/* 5. Plazo de conservación */}
-        <Section title="5. Plazo de conservación">
           <p>
-            Sus datos se conservan mientras mantenga una relación activa con {GIMNASIO_NOMBRE} y,
-            posteriormente, durante el plazo mínimo exigido por la legislación chilena vigente
-            (generalmente 5 años para efectos contables y legales). Transcurrido dicho plazo,
-            los datos serán eliminados o anonimizados de forma irreversible.
+            Las menores de 18 años necesitan la autorización de su madre, padre o representante legal. La
+            aplicación la pide antes de guardar sus datos, y registramos el nombre y teléfono de quien autoriza
+            y la fecha.
           </p>
         </Section>
 
-        {/* 6. ARCOP — Derechos */}
-        <Section title="6. Sus derechos (ARCOP + Portabilidad)">
+        {/* 6. Plazo de conservación */}
+        <Section title="6. Plazo de conservación">
+          <p>
+            Sus datos se conservan mientras sea alumna de {GIMNASIO_NOMBRE}. Si deja de venir, su ficha queda
+            inactiva y puede pedirnos que borremos sus datos y su cuenta. Solo conservaremos lo que una
+            obligación legal nos exija, como los respaldos contables, y por el plazo que esa ley indique.
+          </p>
+        </Section>
+
+        {/* 7. Derechos */}
+        <Section title="7. Sus derechos">
           <p className="mb-4">
-            De acuerdo con la Ley N° 21.719, usted tiene los siguientes derechos sobre sus datos personales:
+            Usted puede pedirnos lo siguiente sobre sus datos personales. La portabilidad es un derecho que
+            agrega la Ley N° 21.719, y la atendemos desde ya:
           </p>
 
           <div className="space-y-4">
@@ -152,51 +192,51 @@ export default function PoliticaPrivacidad() {
               <a href={`mailto:${CONTACTO_EMAIL}`} className="text-pink-500 hover:text-pink-400 font-medium">
                 {CONTACTO_EMAIL}
               </a>{' '}
-              indicando su nombre completo, RUT y el derecho que desea ejercer. Responderemos
-              dentro del plazo legal de <strong className="text-foreground">30 días hábiles</strong>.
+              indicando su nombre completo y qué necesita. Responderemos dentro de los{' '}
+              <strong className="text-foreground">dos días hábiles</strong> que fija la Ley N° 19.628. También
+              puede corregir o borrar en la aplicación las comidas que haya anotado.
             </p>
           </div>
         </Section>
 
-        {/* 7. Seguridad */}
-        <Section title="7. Medidas de seguridad">
+        {/* 8. Seguridad */}
+        <Section title="8. Medidas de seguridad">
           <p>
-            Implementamos medidas técnicas y organizativas para proteger sus datos personales,
-            incluyendo cifrado de comunicaciones (HTTPS/TLS), control de acceso basado en roles,
-            autenticación con contraseña y almacenamiento seguro en servidores con certificaciones
-            de seguridad. El acceso a los datos está limitado únicamente al personal necesario
-            para prestar el servicio.
+            La comunicación con la página va cifrada (HTTPS). Cada persona entra con su propia contraseña, que
+            no podemos ver, y el servidor revisa en cada consulta que solo acceda a lo que le corresponde. Los
+            enlaces para crear una cuenta son personales, sirven una sola vez y vencen a los 7 días. Para frenar
+            abusos contamos los intentos que llegan desde una misma conexión, sin guardar su dirección IP a la vista.
           </p>
         </Section>
 
-        {/* 8. Cookies */}
-        <Section title="8. Cookies y tecnologías de rastreo">
+        {/* 9. Cookies */}
+        <Section title="9. Cookies y tecnologías de rastreo">
           <p>
             Este sitio web utiliza únicamente <strong className="text-foreground">cookies técnicas
             estrictamente necesarias</strong> para el funcionamiento de la sesión de usuario.
             No utilizamos cookies de publicidad, perfiles de comportamiento ni tecnologías
-            de rastreo de terceros (Google Analytics, Meta Pixel u otros).
+            de rastreo de terceros (Google Analytics, Meta Pixel u otros). En su dispositivo también se guardan
+            el modo claro u oscuro y, mientras entrena, el borrador de la rutina que está anotando.
           </p>
         </Section>
 
-        {/* 9. Modificaciones */}
-        <Section title="9. Modificaciones a esta política">
+        {/* 10. Modificaciones */}
+        <Section title="10. Modificaciones a esta política">
           <p>
             Podemos actualizar esta política de privacidad para reflejar cambios legales o en
-            nuestras prácticas. Las modificaciones relevantes serán notificadas por correo
-            electrónico al titular de los datos. La versión vigente siempre estará disponible
+            nuestras prácticas. Si el cambio es importante, le avisaremos por correo o
+            WhatsApp. La versión vigente siempre estará disponible
             en esta página.
           </p>
         </Section>
 
-        {/* 10. Autoridad */}
-        <Section title="10. Autoridad de control">
+        {/* 11. Dónde reclamar */}
+        <Section title="11. Dónde reclamar">
           <p>
-            Si considera que el tratamiento de sus datos no cumple con la legislación vigente,
-            tiene derecho a presentar una reclamación ante el{' '}
-            <strong className="text-foreground">Consejo para la Transparencia</strong> (mientras
-            no entre en funciones la Agencia de Protección de Datos Personales contemplada en la
-            Ley N° 21.719) o ante los tribunales de justicia competentes.
+            Si no respondemos a tiempo o no está de acuerdo con nuestra respuesta, puede reclamar ante el{' '}
+            <strong className="text-foreground">juzgado de letras en lo civil</strong> que corresponda a nuestro
+            domicilio. Desde el {VIGENCIA_LEY} también podrá hacerlo ante la Agencia de Protección de Datos
+            Personales.
           </p>
         </Section>
 
@@ -205,7 +245,7 @@ export default function PoliticaPrivacidad() {
         <p className="text-xs text-zinc-600 text-center pb-8">
           {GIMNASIO_NOMBRE} · {GIMNASIO_DIRECCION} · {CONTACTO_EMAIL}
           <br />
-          Política vigente desde julio de 2026 · Ley N° 21.719 (en vigor desde {VIGENCIA_LEY})
+          Política actualizada en {ACTUALIZADA}
         </p>
       </main>
     </div>

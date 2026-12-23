@@ -29,6 +29,15 @@
   --hover-md:      rgba(255,255,255,0.05);
 }
 
+@theme {
+  /* Página pública: colores tomados del gimnasio y del logo */
+  --color-muro:       #f77cc8;  /* muro rosado */
+  --color-muro-claro: #ffe6f4;
+  --color-tinta:      #210a1a;  /* piso de goma, con tono del muro */
+  --color-marca:      #e2005c;  /* rosado del logo */
+  --color-marca-viva: #ec1e79;  /* rosado del logo sobre fondo oscuro */
+}
+
 @theme inline {
   /* Aliases canónicos de Tailwind → apuntan a las variables de tema */
   --color-background:    var(--bg-base);
@@ -51,3 +60,23 @@ body {
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* Logo de la portada: se cargan los discos en la barra y las letras se levantan */
+.logo-animado * { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .logo-animado [data-parte] { animation: 700ms cubic-bezier(0.23, 1, 0.32, 1) var(--d, 0ms) both; }
+  .logo-animado [data-parte='fina']   { animation-name: logo-fina; }
+  .logo-animado [data-parte='gruesa'] { animation-name: logo-gruesa; animation-duration: 850ms; }
+  .logo-animado [data-parte='barra']  { animation-name: logo-barra; }
+  .logo-animado [data-parte='disco']  { animation-name: logo-disco; animation-duration: 450ms; transform-origin: center; }
+}
+@keyframes logo-fina   { from { opacity: 0; transform: translateY(-45%); } }
+@keyframes logo-gruesa { from { opacity: 0; transform: translateY(70%); } }
+@keyframes logo-barra  { from { transform: scaleX(0); } }
+@keyframes logo-disco  { from { opacity: 0; transform: translateX(var(--x)) scaleY(0.4); } }
+
+/* Página pública: el texto del plan entra suave al cambiar de pestaña */
+@media (prefers-reduced-motion: no-preference) {
+  .aparece { animation: aparece 250ms ease-out; }
+}
+@keyframes aparece { from { opacity: 0; transform: translateY(6px); } }

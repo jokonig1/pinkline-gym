@@ -1,3 +1,4 @@
+import { leerJson } from '@/lib/limites'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAuth } from '@/lib/auth'
 import { z } from 'zod'
@@ -52,19 +53,15 @@ const bodySchema = z.object({
   mes:   z.number().int().min(1).max(12),
   items: z.array(z.object({
     nombre: z.string().min(1).max(100),
-    monto:  z.number().int().min(0),
-  })).min(1),
+    monto:  z.number().int().min(0).max(999_999_999),
+  })).min(1).max(100),
 })
 
 export async function POST(request) {
   const { response } = await requireAuth(['admin'])
   if (response) return response
 
-  let body
-  try { body = await request.json() }
-  catch { return Response.json({ error: 'JSON inválido' }, { status: 400 }) }
-
-  const parsed = bodySchema.safeParse(body)
+  const parsed = bodySchema.safeParse(await leerJson(request))
   if (!parsed.success) return Response.json({ error: 'Datos inválidos' }, { status: 400 })
 
   const { año, mes, items } = parsed.data
